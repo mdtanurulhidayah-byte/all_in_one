@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Yayasan Darul Ilmi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        kemenag: {
+                            green: '#006837',
+                            'green-dark': '#004d28',
+                            yellow: '#FFC72C',
+                            'yellow-light': '#FFE885',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS CDN for Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #printable-area, #printable-area * { visibility: visible; }
+            #printable-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- PAGE: LOGIN -->
+    <div id="page-login" class="flex min-h-screen items-center justify-center bg-gradient-to-br from-kemenag-green to-kemenag-green-dark p-4">
+        <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl border-t-8 border-kemenag-yellow">
+            <div class="text-center mb-6">
+                <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-kemenag-yellow text-kemenag-green text-3xl font-bold shadow-md">
+                    <i class="fa-solid me-1 fa-school"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-kemenag-green">YAYASAN DARUL ILMI</h1>
+                <p class="text-sm text-gray-500 mt-1">Sistem Terpadu Pengelolaan Data & Keuangan</p>
+            </div>
+            <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i class="fa-solid fa-user"></i></span>
+                        <input type="text" id="login-username" required class="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 focus:border-kemenag-green focus:outline-none focus:ring-1 focus:ring-kemenag-green" placeholder="Masukkan username">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="login-password" required class="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 focus:border-kemenag-green focus:outline-none focus:ring-1 focus:ring-kemenag-green" placeholder="Masukkan password">
+                    </div>
+                </div>
+                <div id="login-error" class="hidden text-sm text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200">
+                    Username atau password salah!
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-kemenag-green py-3 text-white font-semibold shadow-md hover:bg-kemenag-green-dark transition duration-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Masuk Sistem
+                </button>
+            </form>
+            <div class="mt-6 text-center text-xs text-gray-400">
+                Default Login: Username: <b>admin</b> | Password: <b>12345</b>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD WRAPPER -->
+    <div id="main-app" class="hidden flex-1 flex flex-col md:flex-row">
+        <!-- Sidebar Navigation -->
+        <aside class="w-full md:w-64 bg-kemenag-green text-white flex-shrink-0 flex flex-col justify-between min-h-screen">
+            <div>
+                <div class="p-5 bg-kemenag-green-dark flex items-center gap-3 border-b border-green-700">
+                    <div class="h-10 w-10 rounded-full bg-kemenag-yellow flex items-center justify-center text-kemenag-green font-bold text-xl">
+                        DI
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-sm tracking-wide leading-tight">YAYASAN DARUL ILMI</h2>
+                        <p class="text-xs text-kemenag-yellow">Portal Administrasi</p>
+                    </div>
+                </div>
+                <nav class="p-3 space-y-1 text-sm font-medium">
+                    <a href="#" onclick="switchTab('dashboard')" id="nav-dashboard" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-chart-line w-5"></i> Dashboard</a>
+                    <a href="#" onclick="switchTab('guru')" id="nav-guru" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-chalkboard-user w-5"></i> Data Guru</a>
+                    
+                    <div class="pt-3 pb-1 px-4 text-xs font-semibold text-kemenag-yellow tracking-wider uppercase">Data Siswa</div>
+                    <a href="#" onclick="switchTab('siswa-ra')" id="nav-siswa-ra" class="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-child w-5"></i> RA Darul Ilmi</a>
+                    <a href="#" onclick="switchTab('siswa-mi')" id="nav-siswa-mi" class="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-school w-5"></i> MI Darul Ilmi</a>
+                    <a href="#" onclick="switchTab('siswa-mts')" id="nav-siswa-mts" class="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-building-columns w-5"></i> MTs Darul Ilmi</a>
+                    <a href="#" onclick="switchTab('siswa-mdta')" id="nav-siswa-mdta" class="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-book-quran w-5"></i> MDTA Darul Ilmi</a>
+                    
+                    <div class="pt-3 pb-1 px-4 text-xs font-semibold text-kemenag-yellow tracking-wider uppercase">Keuangan</div>
+                    <a href="#" onclick="switchTab('pembayaran-spp')" id="nav-pembayaran-spp" class="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-file-invoice-dollar w-5"></i> Pembayaran SPP</a>
+                    <a href="#" onclick="switchTab('kas')" id="nav-kas" class="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-wallet w-5"></i> Kas (Masuk/Keluar)</a>
+                    <a href="#" onclick="switchTab('gaji')" id="nav-gaji" class="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-kemenag-green-dark transition"><i class="fa-solid fa-hand-holding-dollar w-5"></i> Gaji Guru</a>
+                </nav>
+            </div>
+            <div class="p-4 border-t border-green-700">
+                <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 bg-gray-50 p-4 md:p-8 overflow-y-auto">
+            
+            <!-- VIEW: DASHBOARD -->
+            <section id="view-dashboard" class="space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-xl shadow-sm border-l-4 border-kemenag-green">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Dashboard Utama</h1>
+                        <p class="text-sm text-gray-500">Selamat datang di Sistem Informasi Yayasan Darul Ilmi</p>
+                    </div>
+                    <div class="bg-kemenag-yellow-light text-kemenag-green px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-calendar"></i> <span id="current-date"></span>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase">Jumlah Guru</p>
+                            <h3 class="text-2xl font-bold text-kemenag-green mt-1" id="dash-guru">0</h3>
+                        </div>
+                        <div class="h-12 w-12 rounded-lg bg-green-100 text-kemenag-green flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase">Siswa RA</p>
+                            <h3 class="text-2xl font-bold text-kemenag-green mt-1" id="dash-ra">0</h3>
+                        </div>
+                        <div class="h-12 w-12 rounded-lg bg-yellow-100 text-amber-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-child"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase">Siswa MI</p>
+                            <h3 class="text-2xl font-bold text-kemenag-green mt-1" id="dash-mi">0</h3>
+                        </div>
+                        <div class="h-12 w-12 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-school"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase">Siswa MTs</p>
+                            <h3 class="text-2xl font-bold text-kemenag-green mt-1" id="dash-mts">0</h3>
+                        </div>
+                        <div class="h-12 w-12 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-building-columns"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase">Siswa MDTA</p>
+                            <h3 class="text-2xl font-bold text-kemenag-green mt-1" id="dash-mdta">0</h3>
+                        </div>
+                        <div class="h-12 w-12 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-book-quran"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial Quick Summary -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <p class="text-sm font-semibold text-gray-500">Total Uang Masuk (Kas & SPP)</p>
+                        <p class="text-2xl font-bold text-green-600 mt-2" id="dash-masuk">Rp 0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <p class="text-sm font-semibold text-gray-500">Total Uang Keluar (Kas & Gaji)</p>
+                        <p class="text-2xl font-bold text-red-600 mt-2" id="dash-keluar">Rp 0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <p class="text-sm font-semibold text-gray-500">Saldo Bersih Yayasan</p>
+                        <p class="text-2xl font-bold text-kemenag-green mt-2" id="dash-saldo">Rp 0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: DATA GURU -->
+            <section id="view-guru" class="hidden space-y-6">
+                <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border-l-4 border-kemenag-green">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Input & Data Guru</h1>
+                        <p class="text-sm text-gray-500">Kelola informasi tenaga pendidik Yayasan Darul Ilmi</p>
+                    </div>
+                    <button onclick="exportToExcel('table-guru', 'Data_Guru_Darul_Ilmi')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+
+                <!-- Form Input Guru -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4 pb-2 border-b">Tambah Data Guru</h2>
+                    <form onsubmit="saveGuru(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Nama Lengkap</label>
+                            <input type="text" id="guru-nama" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="Contoh: Ahmad, S.Pd">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">TMT (Terhitung Mulai TMT)</label>
+                            <input type="date" id="guru-tmt" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Wali Kelas Tingkat</label>
+                            <select id="guru-tingkat" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="Bukan Wali Kelas">Bukan Wali Kelas</option>
+                                <option value="RA">RA</option>
+                                <option value="MI">MI</option>
+                                <option value="MTS">MTS</option>
+                                <option value="MDTA">MDTA</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Nomor Rekening</label>
+                            <input type="text" id="guru-rekening" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="BSI 123456789 a.n Ahmad">
+                        </div>
+                        <div class="md:col-span-4 flex justify-end">
+                            <button type="submit" class="bg-kemenag-green hover:bg-kemenag-green-dark text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition">
+                                <i class="fa-solid fa-plus me-1"></i> Simpan Data Guru
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table Guru -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                    <table id="table-guru" class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                            <tr>
+                                <th class="p-4">No</th>
+                                <th class="p-4">Nama Guru</th>
+                                <th class="p-4">TMT</th>
+                                <th class="p-4">Wali Kelas</th>
+                                <th class="p-4">No. Rekening</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-guru" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- VIEW: DATA SISWA TEMPLATE (Dinamis untuk RA, MI, MTS, MDTA) -->
+            <section id="view-siswa" class="hidden space-y-6">
+                <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border-l-4 border-kemenag-green">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800" id="siswa-title">Data Siswa</h1>
+                        <p class="text-sm text-gray-500">Kelola data induk siswa dan wali murid</p>
+                    </div>
+                    <button onclick="exportSiswaCurrent()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+
+                <!-- Form Input Siswa -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4 pb-2 border-b">Tambah Siswa Baru</h2>
+                    <form onsubmit="saveSiswa(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <input type="hidden" id="siswa-tingkat-hidden">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Nama Siswa</label>
+                            <input type="text" id="siswa-nama" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="Nama Lengkap">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">NIS (Nomor Induk Siswa)</label>
+                            <input type="text" id="siswa-nis" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="Contoh: 2024001">
+                        </div>
+                        <div id="container-kelas">
+                            <label class="block text-sm font-medium mb-1">Kelas</label>
+                            <input type="text" id="siswa-kelas" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="Contoh: 1A / 7B">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">WA Orang Tua/Wali</label>
+                            <input type="text" id="siswa-wa" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="6281234567890">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Wali Kelas</label>
+                            <select id="siswa-walikelas" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="-">-- Pilih Guru Wali Kelas --</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-3 flex justify-end">
+                            <button type="submit" class="bg-kemenag-green hover:bg-kemenag-green-dark text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition">
+                                <i class="fa-solid fa-plus me-1"></i> Simpan Data Siswa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table Siswa -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                    <table id="table-siswa" class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                            <tr>
+                                <th class="p-4">No</th>
+                                <th class="p-4">NIS</th>
+                                <th class="p-4">Nama Siswa</th>
+                                <th class="p-4">Kelas</th>
+                                <th class="p-4">WA Orang Tua</th>
+                                <th class="p-4">Wali Kelas</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-siswa" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- VIEW: PEMBAYARAN SPP -->
+            <section id="view-pembayaran-spp" class="hidden space-y-6">
+                <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border-l-4 border-kemenag-green">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Modul Pembayaran SPP</h1>
+                        <p class="text-sm text-gray-500">Kelola tagihan, tunggakan, dan kirim pemberitahuan WA</p>
+                    </div>
+                    <button onclick="exportToExcel('table-spp', 'Laporan_SPP_Darul_Ilmi')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4 pb-2 border-b">Transaksi Pembayaran SPP</h2>
+                    <form onsubmit="saveSPP(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Tingkat Pendidikan</label>
+                            <select id="spp-tingkat" onchange="filterSppSiswa()" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="RA">RA</option>
+                                <option value="MI">MI</option>
+                                <option value="MTS">MTS</option>
+                                <option value="MDTA">MDTA</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Pilih Siswa</label>
+                            <select id="spp-siswa" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="">-- Pilih Siswa --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Bulan SPP</label>
+                            <select id="spp-bulan" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Jumlah Bayar (Rp)</label>
+                            <input type="number" id="spp-bayar" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Jumlah Tunggakan (Rp)</label>
+                            <input type="number" id="spp-tunggakan" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Nama Bendahara / Petugas</label>
+                            <input type="text" id="spp-bendahara" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" value="Hj. Siti Aminah">
+                        </div>
+                        <div class="md:col-span-3 flex justify-end">
+                            <button type="submit" class="bg-kemenag-green hover:bg-kemenag-green-dark text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition">
+                                <i class="fa-solid fa-save me-1"></i> Catat Pembayaran SPP
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table History SPP -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                    <table id="table-spp" class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                            <tr>
+                                <th class="p-4">Tanggal</th>
+                                <th class="p-4">Tingkat / Kelas</th>
+                                <th class="p-4">Nama Siswa</th>
+                                <th class="p-4">Bulan</th>
+                                <th class="p-4">Bayar</th>
+                                <th class="p-4">Tunggakan</th>
+                                <th class="p-4">Bendahara</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-spp" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- VIEW: KAS MASUK & KELUAR -->
+            <section id="view-kas" class="hidden space-y-6">
+                <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border-l-4 border-kemenag-green">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Manajemen Kas Operasional</h1>
+                        <p class="text-sm text-gray-500">Pencatatan Pemasukan & Pengeluaran Umum Yayasan</p>
+                    </div>
+                    <button onclick="exportToExcel('table-kas', 'Laporan_Kas_Darul_Ilmi')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4 pb-2 border-b">Input Transaksi Kas</h2>
+                    <form onsubmit="saveKas(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Jenis Transaksi</label>
+                            <select id="kas-jenis" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="Masuk">Uang Masuk (Pemasukan)</option>
+                                <option value="Keluar">Uang Keluar (Pengeluaran)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Nominal (Rp)</label>
+                            <input type="number" id="kas-nominal" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Kepala Sekolah / Penanggung Jawab</label>
+                            <input type="text" id="kas-kepala" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" value="Drs. H. Abdullah, M.Pd">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Bendahara</label>
+                            <input type="text" id="kas-bendahara" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" value="Hj. Siti Aminah">
+                        </div>
+                        <div class="md:col-span-4">
+                            <label class="block text-sm font-medium mb-1">Keterangan / Keperluan</label>
+                            <input type="text" id="kas-keterangan" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="Contoh: Pembelian Alat Tulis Kantor">
+                        </div>
+                        <div class="md:col-span-4 flex justify-end">
+                            <button type="submit" class="bg-kemenag-green hover:bg-kemenag-green-dark text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition">
+                                <i class="fa-solid fa-plus me-1"></i> Simpan Transaksi Kas
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table Kas -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                    <table id="table-kas" class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                            <tr>
+                                <th class="p-4">Tanggal</th>
+                                <th class="p-4">Jenis</th>
+                                <th class="p-4">Keterangan</th>
+                                <th class="p-4">Nominal</th>
+                                <th class="p-4">Kepala Sekolah</th>
+                                <th class="p-4">Bendahara</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-kas" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- VIEW: GAJI GURU -->
+            <section id="view-gaji" class="hidden space-y-6">
+                <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border-l-4 border-kemenag-green">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Penggajian Guru</h1>
+                        <p class="text-sm text-gray-500">Kelola Infaq, Gaji Bersih, dan Status Pembayaran Guru</p>
+                    </div>
+                    <button onclick="exportToExcel('table-gaji', 'Laporan_Gaji_Guru_Darul_Ilmi')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4 pb-2 border-b">Form Penggajian Guru</h2>
+                    <form onsubmit="saveGaji(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Nama Guru</label>
+                            <select id="gaji-guru" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="">-- Pilih Guru --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Besaran Gaji Pokok (Rp)</label>
+                            <input type="number" id="gaji-pokok" oninput="calculateGajiBersih()" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Potongan Infaq (Rp)</label>
+                            <input type="number" id="gaji-infaq" oninput="calculateGajiBersih()" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green" value="0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Jumlah Bersih Diterima (Rp)</label>
+                            <input type="number" id="gaji-bersih" readonly class="w-full bg-gray-100 rounded-lg border border-gray-300 p-2.5 font-bold text-kemenag-green">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Bulan Gaji</label>
+                            <select id="gaji-bulan" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Tanggal Pembayaran</label>
+                            <input type="date" id="gaji-tanggal" required class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Status Keterangan</label>
+                            <select id="gaji-status" class="w-full rounded-lg border border-gray-300 p-2.5 focus:ring-1 focus:ring-kemenag-green">
+                                <option value="Dibayar">Dibayar</option>
+                                <option value="Belum Dibayar">Belum Dibayar</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full bg-kemenag-green hover:bg-kemenag-green-dark text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition">
+                                <i class="fa-solid fa-check me-1"></i> Process Gaji
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table Gaji -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                    <table id="table-gaji" class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                            <tr>
+                                <th class="p-4">Tanggal</th>
+                                <th class="p-4">Nama Guru</th>
+                                <th class="p-4">Bulan</th>
+                                <th class="p-4">Gaji Pokok</th>
+                                <th class="p-4">Infaq</th>
+                                <th class="p-4">Gaji Bersih</th>
+                                <th class="p-4">Status</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-gaji" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- PRINT / KWITANSI MODAL CONTAINER -->
+    <div id="printable-area" class="hidden p-8 bg-white max-w-2xl mx-auto border border-gray-300">
+        <!-- Content injected dynamically via Javascript -->
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // DATA STORES IN LOCALSTORAGE
+        let dataGuru = JSON.parse(localStorage.getItem('ydi_guru')) || [];
+        let dataSiswa = JSON.parse(localStorage.getItem('ydi_siswa')) || [];
+        let dataSPP = JSON.parse(localStorage.getItem('ydi_spp')) || [];
+        let dataKas = JSON.parse(localStorage.getItem('ydi_kas')) || [];
+        let dataGaji = JSON.parse(localStorage.getItem('ydi_gaji')) || [];
+
+        let currentSiswaTingkat = 'RA';
+
+        // INITIALIZATION
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date();
+            document.getElementById('current-date').innerText = today.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('gaji-tanggal').valueToDate = today;
+            document.getElementById('gaji-tanggal').value = today.toISOString().substring(0, 10);
+            
+            checkAuth();
+            renderDashboard();
+        });
+
+        // AUTHENTICATION
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value;
+            const p = document.getElementById('login-password').value;
+
+            if (u === 'admin' && p === '12345') {
+                sessionStorage.setItem('ydi_user', 'admin');
+                checkAuth();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('ydi_user');
+            checkAuth();
+        }
+
+        function checkAuth() {
+            const user = sessionStorage.getItem('ydi_user');
+            if (user) {
+                document.getElementById('page-login').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                switchTab('dashboard');
+            } else {
+                document.getElementById('page-login').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+        }
+
+        // TAB SWITCHING SYSTEM
+        function switchTab(tab) {
+            const views = ['dashboard', 'guru', 'siswa', 'pembayaran-spp', 'kas', 'gaji'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+
+            // Highlight menu
+            document.querySelectorAll('aside nav a').forEach(a => a.classList.remove('bg-kemenag-green-dark', 'font-bold'));
+
+            if (tab.startsWith('siswa-')) {
+                currentSiswaTingkat = tab.replace('siswa-', '').toUpperCase();
+                document.getElementById('view-siswa').classList.remove('hidden');
+                document.getElementById(`nav-${tab}`).classList.add('bg-kemenag-green-dark', 'font-bold');
+                setupSiswaView();
+            } else {
+                document.getElementById(`view-${tab}`).classList.remove('hidden');
+                document.getElementById(`nav-${tab}`).classList.add('bg-kemenag-green-dark', 'font-bold');
+            }
+
+            // Render Tab Data
+            if (tab === 'dashboard') renderDashboard();
+            if (tab === 'guru') renderGuru();
+            if (tab === 'pembayaran-spp') renderSPP();
+            if (tab === 'kas') renderKas();
+            if (tab === 'gaji') renderGaji();
+        }
+
+        // FORMAT CURRENCY
+        function formatRp(num) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+        }
+
+        // ------------------ DASHBOARD ------------------
+        function renderDashboard() {
+            document.getElementById('dash-guru').innerText = dataGuru.length;
+            document.getElementById('dash-ra').innerText = dataSiswa.filter(s => s.tingkat === 'RA').length;
+            document.getElementById('dash-mi').innerText = dataSiswa.filter(s => s.tingkat === 'MI').length;
+            document.getElementById('dash-mts').innerText = dataSiswa.filter(s => s.tingkat === 'MTS').length;
+            document.getElementById('dash-mdta').innerText = dataSiswa.filter(s => s.tingkat === 'MDTA').length;
+
+            const totalSPP = dataSPP.reduce((acc, curr) => acc + Number(curr.bayar), 0);
+            const totalKasMasuk = dataKas.filter(k => k.jenis === 'Masuk').reduce((acc, curr) => acc + Number(curr.nominal), 0);
+            const totalMasuk = totalSPP + totalKasMasuk;
+
+            const totalKasKeluar = dataKas.filter(k => k.jenis === 'Keluar').reduce((acc, curr) => acc + Number(curr.nominal), 0);
+            const totalGaji = dataGaji.filter(g => g.status === 'Dibayar').reduce((acc, curr) => acc + Number(curr.bersih), 0);
+            const totalKeluar = totalKasKeluar + totalGaji;
+
+            document.getElementById('dash-masuk').innerText = formatRp(totalMasuk);
+            document.getElementById('dash-keluar').innerText = formatRp(totalKeluar);
+            document.getElementById('dash-saldo').innerText = formatRp(totalMasuk - totalKeluar);
+        }
+
+        // ------------------ DATA GURU ------------------
+        function saveGuru(e) {
+            e.preventDefault();
+            const newGuru = {
+                id: Date.now(),
+                nama: document.getElementById('guru-nama').value,
+                tmt: document.getElementById('guru-tmt').value,
+                tingkat: document.getElementById('guru-tingkat').value,
+                rekening: document.getElementById('guru-rekening').value,
+            };
+            dataGuru.push(newGuru);
+            localStorage.setItem('ydi_guru', JSON.stringify(dataGuru));
+            e.target.reset();
+            renderGuru();
+        }
+
+        function deleteGuru(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus data guru ini?')) {
+                dataGuru = dataGuru.filter(g => g.id !== id);
+                localStorage.setItem('ydi_guru', JSON.stringify(dataGuru));
+                renderGuru();
+            }
+        }
+
+        function renderGuru() {
+            const tbody = document.getElementById('list-guru');
+            tbody.innerHTML = '';
+            dataGuru.forEach((g, index) => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4">${index + 1}</td>
+                        <td class="p-4 font-semibold">${g.nama}</td>
+                        <td class="p-4">${g.tmt}</td>
+                        <td class="p-4"><span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-bold">${g.tingkat}</span></td>
+                        <td class="p-4">${g.rekening}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="deleteGuru(${g.id})" class="text-red-600 hover:text-red-800"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ------------------ DATA SISWA ------------------
+        function setupSiswaView() {
+            const titles = {
+                'RA': 'RA Darul Ilmi (Raudhatul Athfal)',
+                'MI': 'Madrasah Ibtidaiyah Darul Ilmi',
+                'MTS': 'Madrasah Tsanawiyah Darul Ilmi',
+                'MDTA': 'MDTA Darul Ilmi'
+            };
+            document.getElementById('siswa-title').innerText = titles[currentSiswaTingkat];
+            document.getElementById('siswa-tingkat-hidden').value = currentSiswaTingkat;
+
+            // Display / Hide Kelas based on RA or Others
+            if (currentSiswaTingkat === 'RA') {
+                document.getElementById('container-kelas').classList.add('hidden');
+                document.getElementById('siswa-kelas').value = 'RA';
+            } else {
+                document.getElementById('container-kelas').classList.remove('hidden');
+                document.getElementById('siswa-kelas').value = '';
+            }
+
+            // Populate Wali Kelas Dropdown
+            const selectWali = document.getElementById('siswa-walikelas');
+            selectWali.innerHTML = '<option value="-">-- Pilih Guru Wali Kelas --</option>';
+            dataGuru.forEach(g => {
+                selectWali.innerHTML += `<option value="${g.nama}">${g.nama} (${g.tingkat})</option>`;
+            });
+
+            renderSiswa();
+        }
+
+        function saveSiswa(e) {
+            e.preventDefault();
+            const tingkat = document.getElementById('siswa-tingkat-hidden').value;
+            const newSiswa = {
+                id: Date.now(),
+                tingkat: tingkat,
+                nama: document.getElementById('siswa-nama').value,
+                nis: document.getElementById('siswa-nis').value,
+                kelas: tingkat === 'RA' ? 'RA' : document.getElementById('siswa-kelas').value,
+                wa: document.getElementById('siswa-wa').value,
+                walikelas: document.getElementById('siswa-walikelas').value
+            };
+            dataSiswa.push(newSiswa);
+            localStorage.setItem('ydi_siswa', JSON.stringify(dataSiswa));
+            e.target.reset();
+            renderSiswa();
+        }
+
+        function deleteSiswa(id) {
+            if (confirm('Hapus data siswa ini?')) {
+                dataSiswa = dataSiswa.filter(s => s.id !== id);
+                localStorage.setItem('ydi_siswa', JSON.stringify(dataSiswa));
+                renderSiswa();
+            }
+        }
+
+        function renderSiswa() {
+            const tbody = document.getElementById('list-siswa');
+            tbody.innerHTML = '';
+            const filtered = dataSiswa.filter(s => s.tingkat === currentSiswaTingkat);
+
+            filtered.forEach((s, index) => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4">${index + 1}</td>
+                        <td class="p-4 font-mono text-xs">${s.nis}</td>
+                        <td class="p-4 font-semibold">${s.nama}</td>
+                        <td class="p-4">${s.kelas}</td>
+                        <td class="p-4">${s.wa}</td>
+                        <td class="p-4">${s.walikelas}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="deleteSiswa(${s.id})" class="text-red-600 hover:text-red-800"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function exportSiswaCurrent() {
+            exportToExcel('table-siswa', `Data_Siswa_${currentSiswaTingkat}_Darul_Ilmi`);
+        }
+
+        // ------------------ PEMBAYARAN SPP ------------------
+        function filterSppSiswa() {
+            const tingkat = document.getElementById('spp-tingkat').value;
+            const selectSiswa = document.getElementById('spp-siswa');
+            selectSiswa.innerHTML = '<option value="">-- Pilih Siswa --</option>';
+
+            const list = dataSiswa.filter(s => s.tingkat === tingkat);
+            list.forEach(s => {
+                selectSiswa.innerHTML += `<option value="${s.id}">${s.nama} (NIS: ${s.nis} - Kelas: ${s.kelas})</option>`;
+            });
+        }
+
+        function saveSPP(e) {
+            e.preventDefault();
+            const siswaId = Number(document.getElementById('spp-siswa').value);
+            const siswa = dataSiswa.find(s => s.id === siswaId);
+
+            if (!siswa) {
+                alert('Silakan pilih siswa!');
+                return;
+            }
+
+            const newSPP = {
+                id: Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                tingkat: document.getElementById('spp-tingkat').value,
+                siswaId: siswa.id,
+                namaSiswa: siswa.nama,
+                kelas: siswa.kelas,
+                wa: siswa.wa,
+                bulan: document.getElementById('spp-bulan').value,
+                bayar: Number(document.getElementById('spp-bayar').value),
+                tunggakan: Number(document.getElementById('spp-tunggakan').value),
+                bendahara: document.getElementById('spp-bendahara').value
+            };
+
+            dataSPP.push(newSPP);
+            localStorage.setItem('ydi_spp', JSON.stringify(dataSPP));
+            e.target.reset();
+            filterSppSiswa();
+            renderSPP();
+        }
+
+        function renderSPP() {
+            filterSppSiswa();
+            const tbody = document.getElementById('list-spp');
+            tbody.innerHTML = '';
+
+            dataSPP.forEach((item) => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4 text-xs">${item.tanggal}</td>
+                        <td class="p-4"><span class="px-2 py-0.5 bg-gray-100 border text-xs rounded">${item.tingkat} - ${item.kelas}</span></td>
+                        <td class="p-4 font-semibold">${item.namaSiswa}</td>
+                        <td class="p-4">${item.bulan}</td>
+                        <td class="p-4 text-green-600 font-semibold">${formatRp(item.bayar)}</td>
+                        <td class="p-4 text-red-600 font-semibold">${formatRp(item.tunggakan)}</td>
+                        <td class="p-4 text-xs">${item.bendahara}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="kirimWASPP('${item.wa}', '${item.namaSiswa}', '${item.bulan}', ${item.tunggakan})" class="text-green-600 hover:text-green-800 title="Kirim WA Tagihan"><i class="fa-brands fa-whatsapp text-lg"></i></button>
+                            <button onclick="cetakKwitansiSPP(${item.id})" class="text-blue-600 hover:text-blue-800" title="Cetak Kwitansi"><i class="fa-solid fa-print"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function kirimWASPP(wa, nama, bulan, tunggakan) {
+            const formattedTunggakan = formatRp(tunggakan);
+            const pesan = `Assalamualaikum, dengan ini kami sampaikan bahwa ananda *${nama}* masih ada tunggakan sebesar *${formattedTunggakan}* (SPP Bulan ${bulan}). Jika mau dibayar transfer silahkan kirim ke rek berikut atas nama Yayasan Darul Ilmi.`;
+            const url = `https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`;
+            window.open(url, '_blank');
+        }
+
+        function cetakKwitansiSPP(id) {
+            const item = dataSPP.find(s => s.id === id);
+            if (!item) return;
+
+            const printArea = document.getElementById('printable-area');
+            printArea.innerHTML = `
+                <div class="text-center border-b-2 border-green-800 pb-4 mb-4">
+                    <h2 class="text-xl font-bold text-green-800">YAYASAN DARUL ILMI</h2>
+                    <p class="text-xs">Tingkat: RA - MI - MTS - MDTA</p>
+                    <p class="text-xs text-gray-500">Kwitansi Bukti Pembayaran SPP</p>
+                </div>
+                <div class="space-y-2 text-sm mb-6">
+                    <div class="flex justify-between"><span>No. Transaksi:</span> <b>#SPP-${item.id}</b></div>
+                    <div class="flex justify-between"><span>Tanggal:</span> <b>${item.tanggal}</b></div>
+                    <div class="flex justify-between"><span>Nama Siswa:</span> <b>${item.namaSiswa}</b></div>
+                    <div class="flex justify-between"><span>Tingkat / Kelas:</span> <b>${item.tingkat} / ${item.kelas}</b></div>
+                    <div class="flex justify-between"><span>Pembayaran Bulan:</span> <b>${item.bulan}</b></div>
+                    <hr class="my-2">
+                    <div class="flex justify-between text-base font-bold"><span>Jumlah Dibayar:</span> <span class="text-green-700">${formatRp(item.bayar)}</span></div>
+                    <div class="flex justify-between text-sm text-red-600"><span>Sisa Tunggakan:</span> <span>${formatRp(item.tunggakan)}</span></div>
+                </div>
+                <div class="mt-12 flex justify-between text-center text-sm">
+                    <div>
+                        <p class="mb-12">Orang Tua / Wali Siswa</p>
+                        <p>( .................................... )</p>
+                    </div>
+                    <div>
+                        <p class="mb-12">Bendahara Yayasan</p>
+                        <p class="font-bold underline">${item.bendahara}</p>
+                    </div>
+                </div>
+            `;
+            window.print();
+        }
+
+        // ------------------ KAS MASUK & KELUAR ------------------
+        function saveKas(e) {
+            e.preventDefault();
+            const newKas = {
+                id: Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                jenis: document.getElementById('kas-jenis').value,
+                nominal: Number(document.getElementById('kas-nominal').value),
+                keterangan: document.getElementById('kas-keterangan').value,
+                kepala: document.getElementById('kas-kepala').value,
+                bendahara: document.getElementById('kas-bendahara').value
+            };
+            dataKas.push(newKas);
+            localStorage.setItem('ydi_kas', JSON.stringify(dataKas));
+            e.target.reset();
+            renderKas();
+        }
+
+        function renderKas() {
+            const tbody = document.getElementById('list-kas');
+            tbody.innerHTML = '';
+            dataKas.forEach(k => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4 text-xs">${k.tanggal}</td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 text-xs rounded font-bold ${k.jenis === 'Masuk' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                                ${k.jenis}
+                            </span>
+                        </td>
+                        <td class="p-4 font-medium">${k.keterangan}</td>
+                        <td class="p-4 font-bold ${k.jenis === 'Masuk' ? 'text-green-600' : 'text-red-600'}">${formatRp(k.nominal)}</td>
+                        <td class="p-4 text-xs">${k.kepala}</td>
+                        <td class="p-4 text-xs">${k.bendahara}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="cetakKwitansiKas(${k.id})" class="text-blue-600 hover:text-blue-800" title="Cetak Struk/Kwitansi"><i class="fa-solid fa-print"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function cetakKwitansiKas(id) {
+            const k = dataKas.find(item => item.id === id);
+            if (!k) return;
+
+            const printArea = document.getElementById('printable-area');
+            printArea.innerHTML = `
+                <div class="text-center border-b-2 border-green-800 pb-4 mb-4">
+                    <h2 class="text-xl font-bold text-green-800">YAYASAN DARUL ILMI</h2>
+                    <p class="text-xs">Kwitansi Transaksi Kas Operasional (${k.jenis.toUpperCase()})</p>
+                </div>
+                <div class="space-y-2 text-sm mb-6">
+                    <div class="flex justify-between"><span>No. Bukti:</span> <b>#KAS-${k.id}</b></div>
+                    <div class="flex justify-between"><span>Tanggal:</span> <b>${k.tanggal}</b></div>
+                    <div class="flex justify-between"><span>Jenis Transaksi:</span> <b>Uang ${k.jenis}</b></div>
+                    <div class="flex justify-between"><span>Keterangan:</span> <b>${k.keterangan}</b></div>
+                    <hr class="my-2">
+                    <div class="flex justify-between text-base font-bold"><span>Total Nominal:</span> <span class="text-green-700">${formatRp(k.nominal)}</span></div>
+                </div>
+                <div class="mt-12 flex justify-between text-center text-sm">
+                    <div>
+                        <p class="mb-12">Kepala Sekolah</p>
+                        <p class="font-bold underline">${k.kepala}</p>
+                    </div>
+                    <div>
+                        <p class="mb-12">Bendahara</p>
+                        <p class="font-bold underline">${k.bendahara}</p>
+                    </div>
+                </div>
+            `;
+            window.print();
+        }
+
+        // ------------------ GAJI GURU ------------------
+        function calculateGajiBersih() {
+            const pokok = Number(document.getElementById('gaji-pokok').value) || 0;
+            const infaq = Number(document.getElementById('gaji-infaq').value) || 0;
+            document.getElementById('gaji-bersih').value = pokok - infaq;
+        }
+
+        function saveGaji(e) {
+            e.preventDefault();
+            const guruNama = document.getElementById('gaji-guru').value;
+            if (!guruNama) return alert('Pilih guru terlebih dahulu!');
+
+            const newGaji = {
+                id: Date.now(),
+                guruNama: guruNama,
+                pokok: Number(document.getElementById('gaji-pokok').value),
+                infaq: Number(document.getElementById('gaji-infaq').value),
+                bersih: Number(document.getElementById('gaji-bersih').value),
+                bulan: document.getElementById('gaji-bulan').value,
+                tanggal: document.getElementById('gaji-tanggal').value,
+                status: document.getElementById('gaji-status').value
+            };
+
+            dataGaji.push(newGaji);
+            localStorage.setItem('ydi_gaji', JSON.stringify(dataGaji));
+            e.target.reset();
+            renderGaji();
+        }
+
+        function renderGaji() {
+            // Populate Guru Dropdown
+            const selectGuru = document.getElementById('gaji-guru');
+            selectGuru.innerHTML = '<option value="">-- Pilih Guru --</option>';
+            dataGuru.forEach(g => {
+                selectGuru.innerHTML += `<option value="${g.nama}">${g.nama}</option>`;
+            });
+
+            const tbody = document.getElementById('list-gaji');
+            tbody.innerHTML = '';
+            dataGaji.forEach(g => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4 text-xs">${g.tanggal}</td>
+                        <td class="p-4 font-semibold">${g.guruNama}</td>
+                        <td class="p-4">${g.bulan}</td>
+                        <td class="p-4">${formatRp(g.pokok)}</td>
+                        <td class="p-4 text-red-500">-${formatRp(g.infaq)}</td>
+                        <td class="p-4 font-bold text-green-700">${formatRp(g.bersih)}</td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 text-xs rounded font-bold ${g.status === 'Dibayar' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">
+                                ${g.status}
+                            </span>
+                        </td>
+                        <td class="p-4 text-center">
+                            <button onclick="cetakSlipGaji(${g.id})" class="text-blue-600 hover:text-blue-800" title="Cetak Slip Gaji"><i class="fa-solid fa-print"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function cetakSlipGaji(id) {
+            const g = dataGaji.find(item => item.id === id);
+            if (!g) return;
+
+            const printArea = document.getElementById('printable-area');
+            printArea.innerHTML = `
+                <div class="text-center border-b-2 border-green-800 pb-4 mb-4">
+                    <h2 class="text-xl font-bold text-green-800">YAYASAN DARUL ILMI</h2>
+                    <p class="text-xs">SLIP GAJI TENAGA PENDIDIK</p>
+                </div>
+                <div class="space-y-2 text-sm mb-6">
+                    <div class="flex justify-between"><span>Nama Guru:</span> <b>${g.guruNama}</b></div>
+                    <div class="flex justify-between"><span>Bulan:</span> <b>${g.bulan}</b></div>
+                    <div class="flex justify-between"><span>Tanggal Bayar:</span> <b>${g.tanggal}</b></div>
+                    <div class="flex justify-between"><span>Status:</span> <b>${g.status}</b></div>
+                    <hr class="my-2">
+                    <div class="flex justify-between"><span>Gaji Pokok:</span> <span>${formatRp(g.pokok)}</span></div>
+                    <div class="flex justify-between text-red-600"><span>Potongan Infaq:</span> <span>-${formatRp(g.infaq)}</span></div>
+                    <hr class="my-2">
+                    <div class="flex justify-between text-base font-bold"><span>Gaji Bersih Diterima:</span> <span class="text-green-700">${formatRp(g.bersih)}</span></div>
+                </div>
+                <div class="mt-12 flex justify-between text-center text-sm">
+                    <div>
+                        <p class="mb-12">Penerima</p>
+                        <p class="font-bold underline">${g.guruNama}</p>
+                    </div>
+                    <div>
+                        <p class="mb-12">Bendahara Yayasan</p>
+                        <p class="font-bold underline">Hj. Siti Aminah</p>
+                    </div>
+                </div>
+            `;
+            window.print();
+        }
+
+        // ------------------ EXPORT EXCEL ------------------
+        function exportToExcel(tableID, filename = '') {
+            const downloadLink = document.createElement("a");
+            const dataType = 'application/vnd.ms-excel';
+            const tableSelect = document.getElementById(tableID);
+            const tableHTML = tableSelect.outerHTML.replace(/ /g, '%20');
+
+            filename = filename ? filename + '.xls' : 'excel_data.xls';
+            downloadLink.href = 'data:' + dataType + ', ' + tableHTML;
+            downloadLink.download = filename;
+            downloadLink.click();
+        }
+    </script>
+</body>
+</html>
